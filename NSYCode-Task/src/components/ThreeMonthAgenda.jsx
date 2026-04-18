@@ -1,0 +1,339 @@
+import { useState, useEffect, useRef } from "react";
+
+const monthNames = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+]
+
+const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+function openTodosDb() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open('mytasks-db', 2)
+
+        request.onupgradeneeded = () => {
+            const db = request.result
+            if (!db.objectStoreNames.contains('todos')) {
+                db.createObjectStore('todos', { keyPath: 'id', autoIncrement: true })
+            }
+            if (!db.objectStoreNames.contains('clickedDates')) {
+                db.createObjectStore('clickedDates', { keyPath: 'dateKey' })
+            }
+        }
+
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error)
+    })
+}
+
+function getMonthData(year, monthIndex) {
+    const firstDay = new Date(year, monthIndex, 1)
+    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate()
+    const leadingEmptyCells = firstDay.getDay()
+
+    const dates = [
+        ...Array.from({ length: leadingEmptyCells }, () => null),
+        ...Array.from({ length: daysInMonth }, (_, index) =>
+            new Date(year, monthIndex, index + 1)
+        ),
+    ]
+
+    return {
+        month: firstDay.getMonth(),
+        year: firstDay.getFullYear(),
+        dates,
+    }
+}
+
+export default function ThreeMonthAgenda() {
+    const [isModalOpen, setIsModalOpen] = useState(false)
+    const [selectedDate, setSelectedDate] = useState(null)
+    const [clickedDates, setClickedDates] = useState(new Set())
+    const [todos, setTodos] = useState([])
+    const addModalRef = useRef(null)
+
+    const today = new Date()
+    const currentMonth = today.getMonth()
+    const currentYear = today.getFullYear()
+
+    const monthOne = getMonthData(currentYear, currentMonth)
+    const monthTwo = getMonthData(currentYear, currentMonth + 1)
+    const monthThree = getMonthData(currentYear, currentMonth + 2)
+
+    useEffect(() => {
+        const loadTodos = async () => {
+            const db = await openTodosDb()
+            const transaction = db.transaction('todos', 'readonly')
+            const store = transaction.objectStore('todos')
+
+            const data = await new Promise((resolve, reject) => {
+                const getAllRequest = store.getAll()
+                getAllRequest.onsuccess = () => resolve(getAllRequest.result)
+                getAllRequest.onerror = () => reject(getAllRequest.error)
+            })
+
+            setTodos(data)
+            db.close()
+        }
+
+        loadTodos().catch((error) => {
+            console.error('Failed to load todos from IndexedDB:', error)
+        })
+
+        const handleTodosUpdated = () => {
+            loadTodos().catch((error) => {
+                console.error('Failed to reload todos from IndexedDB:', error)
+            })
+        }
+
+        window.addEventListener('todos-updated', handleTodosUpdated)
+        return () => {
+            window.removeEventListener('todos-updated', handleTodosUpdated)
+        }
+    }, [])
+
+    useEffect(() => {
+        const loadClickedDates = async () => {
+            const db = await openTodosDb()
+            const transaction = db.transaction('clickedDates', 'readonly')
+            const store = transaction.objectStore('clickedDates')
+
+            const data = await new Promise((resolve, reject) => {
+                const getAllRequest = store.getAll()
+                getAllRequest.onsuccess = () => resolve(getAllRequest.result)
+                getAllRequest.onerror = () => reject(getAllRequest.error)
+            })
+
+            const dateSet = new Set(data.map((item) => item.dateKey))
+            setClickedDates(dateSet)
+            db.close()
+        }
+
+        loadClickedDates().catch((error) => {
+            console.error('Failed to load clicked dates from IndexedDB:', error)
+        })
+    }, [])
+
+    useEffect(() => {
+        if (isModalOpen) {
+            addModalRef.current?.focus()
+        }
+    }, [isModalOpen])
+
+    useEffect(() => {
+        const saveClickedDates = async () => {
+            const db = await openTodosDb()
+            const transaction = db.transaction('clickedDates', 'readwrite')
+            const store = transaction.objectStore('clickedDates')
+
+            await new Promise((resolve, reject) => {
+                const clearRequest = store.clear()
+                clearRequest.onsuccess = () => resolve()
+                clearRequest.onerror = () => reject(clearRequest.error)
+            })
+
+            for (const dateKey of clickedDates) {
+                await new Promise((resolve, reject) => {
+                    const addRequest = store.add({ dateKey, clicked: true })
+                    addRequest.onsuccess = () => resolve()
+                    addRequest.onerror = () => reject(addRequest.error)
+                })
+            }
+
+            db.close()
+        }
+
+        saveClickedDates().catch((error) => {
+            console.error('Failed to save clicked dates to IndexedDB:', error)
+        })
+    }, [clickedDates])
+
+    const handleOpenModal = (day) => {
+        if (!day) {
+            return
+        }
+
+        const dateKey = day.toISOString()
+        setClickedDates((prev) => new Set([...prev, dateKey]))
+
+        setSelectedDate(day)
+        setIsModalOpen(true)
+    }
+
+    const handleCloseModal = () => {
+        setIsModalOpen(false)
+        setSelectedDate(null)
+    }
+
+    const hasToDoOnDate = (day) => {
+        if (!day) return false
+        const dayStart = new Date(day.getFullYear(), day.getMonth(), day.getDate())
+        return todos.some((todo) => {
+            if (!todo.dueDate) return false
+            const todoDate = new Date(todo.dueDate)
+            const todoDayStart = new Date(todoDate.getFullYear(), todoDate.getMonth(), todoDate.getDate())
+            return dayStart.getTime() === todoDayStart.getTime()
+        })
+    }
+
+    const onSubmitTodo = async (e) => {
+        e.preventDefault()
+
+        const formData = new FormData(e.target)
+        const title = String(formData.get('title') || '').trim()
+
+        if (!title) {
+            return
+        }
+
+        const db = await openTodosDb()
+        const transaction = db.transaction('todos', 'readwrite')
+        const store = transaction.objectStore('todos')
+
+        await new Promise((resolve, reject) => {
+            const addRequest = store.add({
+                title,
+                dueDate: selectedDate ? selectedDate.toISOString() : null,
+                completed: false,
+                createdAt: new Date().toISOString(),
+            })
+
+            addRequest.onsuccess = () => resolve()
+            addRequest.onerror = () => reject(addRequest.error)
+        })
+
+        db.close()
+        window.dispatchEvent(new Event('todos-updated'))
+        e.target.reset()
+        handleCloseModal()
+    }
+
+    return (
+        <section className="absolute flex min-[300px]:w-screen md:bg-transparent sm:flex-row min-[300px]:bg-mauve-700 min-[300px]:flex-col p-6 justify-center gap-10">
+            {/* month 1 */}
+            <section>
+                {/* Generating the calendar for month 1... */}
+                <h2>{monthNames[monthOne.month]} {monthOne.year}</h2>
+                {/* Calendar grid for month 1 */}
+                <div className="grid grid-cols-7 gap-2">
+                    {weekdayNames.map((weekday) => (
+                        <div key={weekday}>{weekday}</div>
+                    ))}
+                    {monthOne.dates.map((day, index) => {
+                        const dateKey = day ? day.toISOString() : null
+                        const isClicked = dateKey && clickedDates.has(dateKey)
+                        const hasTodo = hasToDoOnDate(day)
+                        const isCurrentDay =
+                            day &&
+                            day.getDate() === today.getDate() &&
+                            day.getMonth() === today.getMonth() &&
+                            day.getFullYear() === today.getFullYear()
+                        const isSelected = day && selectedDate && day.getTime() === selectedDate.getTime()
+                        
+                        return (
+                            <button
+                                type="button"
+                                id="addTodo"
+                                onClick={() => handleOpenModal(day)} 
+                                className={`border-solid border-2 rounded-full border-white flex justify-center items-center-safe min-h-8 min-w-8 ${
+                                    isSelected ? 'bg-blue-500 text-white' : isCurrentDay ? 'bg-green-500 text-white' : (isClicked || hasTodo) ? 'bg-red-500 text-white' : ''
+                                }`}
+                                key={dateKey || `empty-${index}`}
+                            >
+                                {day ? day.getDate() : ''}
+                            </button>
+                        )
+                    })}
+                </div>
+            </section>
+            {/* month 2 */}
+            <section>
+                {/* Generating the calendar for month 2... */}
+                <h2>{monthNames[monthTwo.month]} {monthTwo.year}</h2>
+                {/* Calendar grid for month 2 */}
+                <div className="grid grid-cols-7 gap-2">
+                    {weekdayNames.map((weekday) => (
+                        <div key={weekday}>{weekday}</div>
+                    ))}
+                    {monthTwo.dates.map((day, index) => {
+                        const dateKey = day ? day.toISOString() : null
+                        const isClicked = dateKey && clickedDates.has(dateKey)
+                        const hasTodo = hasToDoOnDate(day)
+                        const isSelected = day && selectedDate && day.getTime() === selectedDate.getTime()
+                        
+                        return (
+                            <button 
+                                type="button"
+                                id="addTodo"
+                                onClick={() => handleOpenModal(day)} 
+                                className={`border-solid border-2 rounded-full border-white flex justify-center items-center-safe min-h-8 min-w-8 ${
+                                    isSelected ? 'bg-blue-500 text-white' : (isClicked || hasTodo) ? 'bg-red-500 text-white' : ''
+                                }`}
+                                key={dateKey || `empty-${index}`}
+                            >
+                                {day ? day.getDate() : ''}
+                            </button>
+                        )
+                    })}
+                </div>
+            </section>
+            {/* month 3 */}
+            <section>
+                <h2>{monthNames[monthThree.month]} {monthThree.year}</h2>
+                {/* Calendar grid for month 3 */}
+                <div className="grid grid-cols-7 gap-2">
+                    {weekdayNames.map((weekday) => (
+                        <div key={weekday}>{weekday}</div>
+                    ))}
+                    {monthThree.dates.map((day, index) => {
+                        const dateKey = day ? day.toISOString() : null
+                        const isClicked = dateKey && clickedDates.has(dateKey)
+                        const hasTodo = hasToDoOnDate(day)
+                        const isSelected = day && selectedDate && day.getTime() === selectedDate.getTime()
+                        
+                        return (
+                            <button 
+                                type="button"
+                                id="addTodo"
+                                onClick={() => handleOpenModal(day)} 
+                                className={`border-solid border-2 rounded-full border-white flex justify-center items-center-safe min-h-8 min-w-8 ${
+                                    isSelected ? 'bg-blue-500 text-white' : (isClicked || hasTodo) ? 'bg-red-500 text-white' : ''
+                                }`}
+                                key={dateKey || `empty-${index}`}
+                            >
+                                {day ? day.getDate() : ''}
+                            </button>
+                        )
+                    })}
+                </div>
+            </section>
+            {isModalOpen && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
+                    <section className="bg-white p-5 rounded-md min-w-72">
+                        <h3 className="text-black mb-2">Add Todo</h3>
+                        <p className="text-sm text-gray-600 mb-4">
+                            {selectedDate ? selectedDate.toDateString() : 'No date selected'}
+                        </p>
+                        <form onSubmit={onSubmitTodo} className="flex text-black flex-col justify-center">
+                            <input name="title" ref={addModalRef} type="text" placeholder="Todo title" className="mb-4 p-2 rounded border border-gray-300" />
+                            <div className="flex gap-2">
+                                <button type="submit" className="bg-blue-500 text-white px-4 py-2 rounded">Add Todo</button>
+                                <button type="button" onClick={handleCloseModal} className="bg-gray-300 text-black px-4 py-2 rounded">Cancel</button>
+                            </div>
+                        </form>
+                    </section>
+                </div>
+            )}
+        </section>
+    )
+}
