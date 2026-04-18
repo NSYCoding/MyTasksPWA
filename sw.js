@@ -44,8 +44,8 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (
-    requestUrl.pathname.endsWith(`${BASE_PATH}/manifest.webmanifest`) ||
-    requestUrl.pathname.endsWith(`${BASE_PATH}/favicon.svg`)
+    requestUrl.pathname.endsWith('/manifest.webmanifest') ||
+    requestUrl.pathname.endsWith('/favicon.svg')
   ) {
     event.respondWith(fetch(event.request))
     return
