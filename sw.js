@@ -1,9 +1,5 @@
-const CACHE_NAME = 'mytasks-pwa-v2'
-const BASE_PATH = new URL(self.registration.scope).pathname.replace(/\/$/, '')
-const APP_SHELL = [
-  `${BASE_PATH}/`,
-  `${BASE_PATH}/index.html`,
-]
+const CACHE_NAME = 'mytasks-pwa-v1'
+const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -38,16 +34,8 @@ self.addEventListener('fetch', (event) => {
 
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request).catch(() => caches.match(`${BASE_PATH}/index.html`))
+      fetch(event.request).catch(() => caches.match('/index.html'))
     )
-    return
-  }
-
-  if (
-    requestUrl.pathname.endsWith('/manifest.webmanifest') ||
-    requestUrl.pathname.endsWith('/favicon.svg')
-  ) {
-    event.respondWith(fetch(event.request))
     return
   }
 

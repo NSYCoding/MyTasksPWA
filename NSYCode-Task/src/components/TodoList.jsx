@@ -79,15 +79,17 @@ export default function TodoList() {
     }
 
     return (
-        <section className="absolute flex md:p-10 p-5 text-black items-start justify-start top-0 left-0 w-full m-5">
+        <section className="w-full max-w-full text-black">
             {todos.length === 0 ? (
-                <p className="text-gray-500">No todos saved in IndexedDB yet.</p>
+                <p className="rounded-2xl bg-white/80 p-4 text-sm text-gray-600 shadow-sm sm:text-base">
+                    No todos saved in IndexedDB yet.
+                </p>
             ) : (
-                <ul className="space-y-2 overflow-y-scroll h-[50vh]">
+                <ul className="max-h-[34vh] space-y-3 overflow-y-auto pr-1 sm:max-h-[40vh] lg:max-h-[58vh]">
                     {todos.map((todo) => (
-                        <li key={todo.id} className="flex items-center justify-between bg-white p-3 rounded shadow gap-10">
-                            <div>
-                                <p className="font-semibold">{todo.title ?? 'Untitled todo'}</p>
+                        <li key={todo.id} className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                            <div className="min-w-0">
+                                <p className="break-words font-semibold">{todo.title ?? 'Untitled todo'}</p>
                                 {todo.dueDate && (
                                     <p className="text-sm text-gray-500">
                                         {new Date(todo.dueDate).toDateString()}
@@ -96,7 +98,7 @@ export default function TodoList() {
                             </div>
                             <button
                                 onClick={() => handleDeleteTodo(todo.id)}
-                                className="bg-red-500 text-white px-3 py-1 rounded text-sm hover:bg-red-600"
+                                className="w-full rounded-xl bg-red-500 px-4 py-2 text-sm text-white hover:bg-red-600 sm:w-auto"
                             >
                                 Delete
                             </button>
