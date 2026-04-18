@@ -17,6 +17,14 @@ const monthNames = [
 
 const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
+function getDateKey(dateValue) {
+    const date = new Date(dateValue)
+    const year = date.getFullYear()
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
+}
+
 function openTodosDb() {
     return new Promise((resolve, reject) => {
         const request = indexedDB.open('mytasks-db', 2)
@@ -114,7 +122,7 @@ export default function ThreeMonthAgenda() {
                 getAllRequest.onerror = () => reject(getAllRequest.error)
             })
 
-            const dateSet = new Set(data.map((item) => item.dateKey))
+            const dateSet = new Set(data.map((item) => getDateKey(item.dateKey)))
             setClickedDates(dateSet)
             db.close()
         }
@@ -163,7 +171,7 @@ export default function ThreeMonthAgenda() {
             return
         }
 
-        const dateKey = day.toISOString()
+        const dateKey = getDateKey(day)
         setClickedDates((prev) => new Set([...prev, dateKey]))
 
         setSelectedDate(day)
@@ -177,12 +185,10 @@ export default function ThreeMonthAgenda() {
 
     const hasToDoOnDate = (day) => {
         if (!day) return false
-        const dayStart = new Date(day.getFullYear(), day.getMonth(), day.getDate())
+        const dayKey = getDateKey(day)
         return todos.some((todo) => {
             if (!todo.dueDate) return false
-            const todoDate = new Date(todo.dueDate)
-            const todoDayStart = new Date(todoDate.getFullYear(), todoDate.getMonth(), todoDate.getDate())
-            return dayStart.getTime() === todoDayStart.getTime()
+            return getDateKey(todo.dueDate) === dayKey
         })
     }
 
@@ -228,7 +234,7 @@ export default function ThreeMonthAgenda() {
                         <div key={weekday}>{weekday}</div>
                     ))}
                     {monthOne.dates.map((day, index) => {
-                        const dateKey = day ? day.toISOString() : null
+                        const dateKey = day ? getDateKey(day) : null
                         const isClicked = dateKey && clickedDates.has(dateKey)
                         const hasTodo = hasToDoOnDate(day)
                         const isCurrentDay =
@@ -261,7 +267,7 @@ export default function ThreeMonthAgenda() {
                         <div key={weekday}>{weekday}</div>
                     ))}
                     {monthTwo.dates.map((day, index) => {
-                        const dateKey = day ? day.toISOString() : null
+                        const dateKey = day ? getDateKey(day) : null
                         const isClicked = dateKey && clickedDates.has(dateKey)
                         const hasTodo = hasToDoOnDate(day)
                         const isSelected = day && selectedDate && day.getTime() === selectedDate.getTime()
@@ -289,7 +295,7 @@ export default function ThreeMonthAgenda() {
                         <div key={weekday}>{weekday}</div>
                     ))}
                     {monthThree.dates.map((day, index) => {
-                        const dateKey = day ? day.toISOString() : null
+                        const dateKey = day ? getDateKey(day) : null
                         const isClicked = dateKey && clickedDates.has(dateKey)
                         const hasTodo = hasToDoOnDate(day)
                         const isSelected = day && selectedDate && day.getTime() === selectedDate.getTime()
