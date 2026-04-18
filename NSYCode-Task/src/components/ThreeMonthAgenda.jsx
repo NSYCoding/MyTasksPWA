@@ -219,13 +219,11 @@ export default function ThreeMonthAgenda() {
     }
 
     return (
-        <section className="absolute flex min-[300px]:w-screen md:bg-transparent sm:flex-row min-[300px]:bg-mauve-700 min-[300px]:flex-col p-6 justify-center gap-10">
-            {/* month 1 */}
-            <section>
-                {/* Generating the calendar for month 1... */}
-                <h2>{monthNames[monthOne.month]} {monthOne.year}</h2>
-                {/* Calendar grid for month 1 */}
-                <div className="grid grid-cols-7 gap-2">
+        <section className="w-full max-w-7xl">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3">
+            <section className="rounded-3xl bg-white/10 p-4 text-white shadow-lg backdrop-blur-sm sm:p-5">
+                <h2 className="mb-4 text-lg font-semibold sm:text-xl">{monthNames[monthOne.month]} {monthOne.year}</h2>
+                <div className="grid grid-cols-7 gap-1 text-[0.65rem] sm:gap-2 sm:text-xs">
                     {weekdayNames.map((weekday) => (
                         <div key={weekday}>{weekday}</div>
                     ))}
@@ -245,7 +243,7 @@ export default function ThreeMonthAgenda() {
                                 type="button"
                                 id="addTodo"
                                 onClick={() => handleOpenModal(day)} 
-                                className={`border-solid border-2 rounded-full border-white flex justify-center items-center-safe min-h-8 min-w-8 ${
+                                className={`aspect-square min-h-8 w-full rounded-full border-2 border-solid border-white text-xs font-medium flex items-center justify-center transition-colors sm:text-sm ${
                                     isSelected ? 'bg-blue-500 text-white' : isCurrentDay ? 'bg-green-500 text-white' : (isClicked || hasTodo) ? 'bg-red-500 text-white' : ''
                                 }`}
                                 key={dateKey || `empty-${index}`}
@@ -256,12 +254,9 @@ export default function ThreeMonthAgenda() {
                     })}
                 </div>
             </section>
-            {/* month 2 */}
-            <section>
-                {/* Generating the calendar for month 2... */}
-                <h2>{monthNames[monthTwo.month]} {monthTwo.year}</h2>
-                {/* Calendar grid for month 2 */}
-                <div className="grid grid-cols-7 gap-2">
+            <section className="rounded-3xl bg-white/10 p-4 text-white shadow-lg backdrop-blur-sm sm:p-5">
+                <h2 className="mb-4 text-lg font-semibold sm:text-xl">{monthNames[monthTwo.month]} {monthTwo.year}</h2>
+                <div className="grid grid-cols-7 gap-1 text-[0.65rem] sm:gap-2 sm:text-xs">
                     {weekdayNames.map((weekday) => (
                         <div key={weekday}>{weekday}</div>
                     ))}
@@ -276,7 +271,7 @@ export default function ThreeMonthAgenda() {
                                 type="button"
                                 id="addTodo"
                                 onClick={() => handleOpenModal(day)} 
-                                className={`border-solid border-2 rounded-full border-white flex justify-center items-center-safe min-h-8 min-w-8 ${
+                                className={`aspect-square min-h-8 w-full rounded-full border-2 border-solid border-white text-xs font-medium flex items-center justify-center transition-colors sm:text-sm ${
                                     isSelected ? 'bg-blue-500 text-white' : (isClicked || hasTodo) ? 'bg-red-500 text-white' : ''
                                 }`}
                                 key={dateKey || `empty-${index}`}
@@ -287,11 +282,9 @@ export default function ThreeMonthAgenda() {
                     })}
                 </div>
             </section>
-            {/* month 3 */}
-            <section>
-                <h2>{monthNames[monthThree.month]} {monthThree.year}</h2>
-                {/* Calendar grid for month 3 */}
-                <div className="grid grid-cols-7 gap-2">
+            <section className="rounded-3xl bg-white/10 p-4 text-white shadow-lg backdrop-blur-sm sm:p-5">
+                <h2 className="mb-4 text-lg font-semibold sm:text-xl">{monthNames[monthThree.month]} {monthThree.year}</h2>
+                <div className="grid grid-cols-7 gap-1 text-[0.65rem] sm:gap-2 sm:text-xs">
                     {weekdayNames.map((weekday) => (
                         <div key={weekday}>{weekday}</div>
                     ))}
@@ -306,7 +299,7 @@ export default function ThreeMonthAgenda() {
                                 type="button"
                                 id="addTodo"
                                 onClick={() => handleOpenModal(day)} 
-                                className={`border-solid border-2 rounded-full border-white flex justify-center items-center-safe min-h-8 min-w-8 ${
+                                className={`aspect-square min-h-8 w-full rounded-full border-2 border-solid border-white text-xs font-medium flex items-center justify-center transition-colors sm:text-sm ${
                                     isSelected ? 'bg-blue-500 text-white' : (isClicked || hasTodo) ? 'bg-red-500 text-white' : ''
                                 }`}
                                 key={dateKey || `empty-${index}`}
@@ -317,18 +310,19 @@ export default function ThreeMonthAgenda() {
                     })}
                 </div>
             </section>
+            </div>
             {isModalOpen && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
-                    <section className="bg-white p-5 rounded-md min-w-72">
-                        <h3 className="text-black mb-2">Add Todo</h3>
-                        <p className="text-sm text-gray-600 mb-4">
+                    <section className="w-[min(92vw,28rem)] rounded-2xl bg-white p-5 shadow-xl">
+                        <h3 className="mb-2 text-black">Add Todo</h3>
+                        <p className="mb-4 text-sm text-gray-600">
                             {selectedDate ? selectedDate.toDateString() : 'No date selected'}
                         </p>
-                        <form onSubmit={onSubmitTodo} className="flex text-black flex-col justify-center">
-                            <input name="title" ref={addModalRef} type="text" placeholder="Todo title" className="mb-4 p-2 rounded border border-gray-300" />
-                            <div className="flex gap-2">
-                                <button type="submit" className="bg-blue-500 text-white px-4 py-2 rounded">Add Todo</button>
-                                <button type="button" onClick={handleCloseModal} className="bg-gray-300 text-black px-4 py-2 rounded">Cancel</button>
+                        <form onSubmit={onSubmitTodo} className="flex flex-col justify-center text-black">
+                            <input name="title" ref={addModalRef} type="text" placeholder="Todo title" className="mb-4 rounded-xl border border-gray-300 p-3" />
+                            <div className="flex flex-col gap-2 sm:flex-row">
+                                <button type="submit" className="rounded-xl bg-blue-500 px-4 py-2 text-white">Add Todo</button>
+                                <button type="button" onClick={handleCloseModal} className="rounded-xl bg-gray-300 px-4 py-2 text-black">Cancel</button>
                             </div>
                         </form>
                     </section>
