@@ -1,5 +1,6 @@
-const CACHE_NAME = 'mytasks-pwa-v1'
-const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg']
+const CACHE_NAME = 'mytasks-pwa-v2'
+const BASE_PATH = '/MyTasksPWA'
+const APP_SHELL = [`${BASE_PATH}/`, `${BASE_PATH}/index.html`, `${BASE_PATH}/manifest.webmanifest`, `${BASE_PATH}/favicon.svg`]
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -34,7 +35,7 @@ self.addEventListener('fetch', (event) => {
 
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request).catch(() => caches.match('/index.html'))
+      fetch(event.request).catch(() => caches.match(`${BASE_PATH}/index.html`))
     )
     return
   }
