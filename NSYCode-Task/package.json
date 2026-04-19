@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "vite --port 3000",
     "build": "vite build",
+    "postbuild": "node scripts/create-legacy-path.mjs",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy:gh-pages": "npm run build && node scripts/deploy-gh-pages.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.2.2",
