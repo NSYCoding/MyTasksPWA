@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 
 const monthNames = [
     'January',
@@ -23,6 +23,48 @@ function getDateKey(dateValue) {
     const month = String(date.getMonth() + 1).padStart(2, '0')
     const day = String(date.getDate()).padStart(2, '0')
     return `${year}-${month}-${day}`
+}
+
+function normalizeYouTubeUrl(inputValue) {
+    const trimmedValue = inputValue.trim()
+
+    if (!trimmedValue) {
+        return ''
+    }
+
+    try {
+        const parsedUrl = new URL(trimmedValue)
+
+        if (parsedUrl.hostname.includes('youtu.be')) {
+            const videoId = parsedUrl.pathname.replace('/', '')
+            return videoId ? `https://www.youtube.com/embed/${videoId}` : trimmedValue
+        }
+
+        if (parsedUrl.hostname.includes('youtube.com')) {
+            const videoId = parsedUrl.searchParams.get('v')
+
+            if (videoId) {
+                return `https://www.youtube.com/embed/${videoId}`
+            }
+
+            if (parsedUrl.pathname.includes('/embed/')) {
+                return trimmedValue
+            }
+        }
+    } catch {
+        return trimmedValue
+    }
+
+    return trimmedValue
+}
+
+function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result || ''))
+        reader.onerror = () => reject(reader.error)
+        reader.readAsDataURL(file)
+    })
 }
 
 function openTodosDb() {
@@ -63,12 +105,9 @@ function getMonthData(year, monthIndex) {
     }
 }
 
-export default function ThreeMonthAgenda() {
-    const [isModalOpen, setIsModalOpen] = useState(false)
-    const [selectedDate, setSelectedDate] = useState(null)
+export default function ThreeMonthAgenda({ selectedDate, onSelectDate }) {
     const [clickedDates, setClickedDates] = useState(new Set())
     const [todos, setTodos] = useState([])
-    const addModalRef = useRef(null)
 
     const today = new Date()
     const currentMonth = today.getMonth()
@@ -133,12 +172,6 @@ export default function ThreeMonthAgenda() {
     }, [])
 
     useEffect(() => {
-        if (isModalOpen) {
-            addModalRef.current?.focus()
-        }
-    }, [isModalOpen])
-
-    useEffect(() => {
         const saveClickedDates = async () => {
             const db = await openTodosDb()
             const transaction = db.transaction('clickedDates', 'readwrite')
@@ -166,23 +199,6 @@ export default function ThreeMonthAgenda() {
         })
     }, [clickedDates])
 
-    const handleOpenModal = (day) => {
-        if (!day) {
-            return
-        }
-
-        const dateKey = getDateKey(day)
-        setClickedDates((prev) => new Set([...prev, dateKey]))
-
-        setSelectedDate(day)
-        setIsModalOpen(true)
-    }
-
-    const handleCloseModal = () => {
-        setIsModalOpen(false)
-        setSelectedDate(null)
-    }
-
     const hasToDoOnDate = (day) => {
         if (!day) return false
         const dayKey = getDateKey(day)
@@ -192,36 +208,19 @@ export default function ThreeMonthAgenda() {
         })
     }
 
-    const onSubmitTodo = async (e) => {
-        e.preventDefault()
-
-        const formData = new FormData(e.target)
-        const title = String(formData.get('title') || '').trim()
-
-        if (!title) {
+    const handleSelectDate = (day) => {
+        if (!day) {
             return
         }
 
-        const db = await openTodosDb()
-        const transaction = db.transaction('todos', 'readwrite')
-        const store = transaction.objectStore('todos')
-
-        await new Promise((resolve, reject) => {
-            const addRequest = store.add({
-                title,
-                dueDate: selectedDate ? selectedDate.toISOString() : null,
-                completed: false,
-                createdAt: new Date().toISOString(),
-            })
-
-            addRequest.onsuccess = () => resolve()
-            addRequest.onerror = () => reject(addRequest.error)
+        const dayKey = getDateKey(day)
+        setClickedDates((previousDates) => {
+            const nextDates = new Set(previousDates)
+            nextDates.add(dayKey)
+            return nextDates
         })
 
-        db.close()
-        window.dispatchEvent(new Event('todos-updated'))
-        e.target.reset()
-        handleCloseModal()
+        onSelectDate?.(day)
     }
 
     return (
@@ -248,7 +247,7 @@ export default function ThreeMonthAgenda() {
                             <button
                                 type="button"
                                 id="addTodo"
-                                onClick={() => handleOpenModal(day)} 
+                                onClick={() => handleSelectDate(day)} 
                                 className={`aspect-square min-h-8 w-full rounded-full border-2 border-solid border-white text-xs font-medium flex items-center justify-center transition-colors sm:text-sm ${
                                     isSelected ? 'bg-blue-500 text-white' : isCurrentDay ? 'bg-green-500 text-white' : (isClicked || hasTodo) ? 'bg-red-500 text-white' : ''
                                 }`}
@@ -273,10 +272,10 @@ export default function ThreeMonthAgenda() {
                         const isSelected = day && selectedDate && day.getTime() === selectedDate.getTime()
                         
                         return (
-                            <button 
+                            <button
                                 type="button"
                                 id="addTodo"
-                                onClick={() => handleOpenModal(day)} 
+                                onClick={() => handleSelectDate(day)} 
                                 className={`aspect-square min-h-8 w-full rounded-full border-2 border-solid border-white text-xs font-medium flex items-center justify-center transition-colors sm:text-sm ${
                                     isSelected ? 'bg-blue-500 text-white' : (isClicked || hasTodo) ? 'bg-red-500 text-white' : ''
                                 }`}
@@ -304,7 +303,7 @@ export default function ThreeMonthAgenda() {
                             <button 
                                 type="button"
                                 id="addTodo"
-                                onClick={() => handleOpenModal(day)} 
+                                onClick={() => handleSelectDate(day)} 
                                 className={`aspect-square min-h-8 w-full rounded-full border-2 border-solid border-white text-xs font-medium flex items-center justify-center transition-colors sm:text-sm ${
                                     isSelected ? 'bg-blue-500 text-white' : (isClicked || hasTodo) ? 'bg-red-500 text-white' : ''
                                 }`}
@@ -317,23 +316,6 @@ export default function ThreeMonthAgenda() {
                 </div>
             </section>
             </div>
-            {isModalOpen && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
-                    <section className="w-[min(92vw,28rem)] rounded-2xl bg-white p-5 shadow-xl">
-                        <h3 className="mb-2 text-black">Add Todo</h3>
-                        <p className="mb-4 text-sm text-gray-600">
-                            {selectedDate ? selectedDate.toDateString() : 'No date selected'}
-                        </p>
-                        <form onSubmit={onSubmitTodo} className="flex flex-col justify-center text-black">
-                            <input name="title" ref={addModalRef} type="text" placeholder="Todo title" className="mb-4 rounded-xl border border-gray-300 p-3" />
-                            <div className="flex flex-col gap-2 sm:flex-row">
-                                <button type="submit" className="rounded-xl bg-blue-500 px-4 py-2 text-white">Add Todo</button>
-                                <button type="button" onClick={handleCloseModal} className="rounded-xl bg-gray-300 px-4 py-2 text-black">Cancel</button>
-                            </div>
-                        </form>
-                    </section>
-                </div>
-            )}
         </section>
     )
 }
