@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="MyTasksPWA">
-  <rect width="192" height="192" rx="40" fill="#0f172a"/>
-  <rect x="28" y="28" width="136" height="136" rx="28" fill="#10b981"/>
-  <path d="M58 98h76M58 72h48M58 124h62" stroke="#ffffff" stroke-width="14" stroke-linecap="round"/>
-  <circle cx="136" cy="70" r="10" fill="#ffffff"/>
-</svg>
